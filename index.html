@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kütüphane Masa Rezervasyon Sistemi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top-ribbon">
+<h1 class="hl">KÜTÜPHANE MASA REZERVASYON SİSTEMİ</h1>
+</header>
+
+<div class="action-buttons">
+<button id="krokiButton" class="top-button" onclick="toggleDisplay('krokiImage')">Masa Krokisi</button>
+<button id="menuButton" class="top-button" onclick="toggleDisplay('menuImage')">Kafeterya Menüsü</button>
+<button id="pastAppointmentsButton" class="top-button">Geçmiş Randevular</button>
+</div>
+<div class="grid-container">
+<div id="reservation-form-container" class="card form-card">
+<h2>Kütüphane Masa Rezervasyonu</h2>
+<div class="alert-box">
+<strong>Önemli Saat Bilgisi:</strong>
+Rezervasyonlar, kütüphane çalışma saatleri olan 06:00 - 23:59 arasında yapılabilir.
+</div>
+<form action="kaydet.php" method="POST" id="reservation-form">
+<label for="name">Adınız:</label>
+<input type="text" id="name" name="user_name" required><br><br>
+
+<label for="surname">Soyadınız:</label>
+<input type="text" id="surname" name="user_surname" required><br><br>
+
+<label for="table">Masa Tipi ve Numarası:</label>
+<select id="table" name="table_number" required>
+<option value="" disabled selected>Lütfen Masa Seçiniz</option>
+</select><br><br>
+
+<label for="date">Tarih:</label>
+<input type="date" id="date" name="reservation_date" required><br><br>
+<label for="time">Saat:</label>
+<input type="time" id="time" name="reservation_time" min="06:00" max="23:59" required><br><br>
+
+<label for="duration">Süre (Dakika):</label>
+<input type="number" id="duration" name="duration_minutes" min="30" max="240" required><br><br>
+<input type="hidden" id="hidden_start_time" name="start_time_display">
+<input type="hidden" id="hidden_end_time" name="end_time_display">
+<input type="hidden" id="hidden_entry_code" name="entry_code">
+<button type="submit">Randevu Oluştur</button>
+</form>
+</div>
+
+<div id="rules-container" class="card rules-card">
+<h3>REZERVASYON KURALLARI</h3>
+<ul class="rule-list">
+<li>Masa rezervasyonları en az <strong>30 dakika</strong>, en fazla <strong>4 saat</strong> süreliğine yapılabilir.</li>
+<li>Rezervasyonunuzun başlangıcından itibaren 15 dakika içinde masaya gelmezseniz, rezervasyonunuz otomatik olarak iptal edilir.</li>
+<li>Randevu oluşturulduktan sonra size özel bir <strong>Giriş Kodu</strong> verilecektir. Kütüphane görevlisine bu kodu göstermeniz gerekmektedir.</li>
+<li>Grup çalışma masaları (Grup A, B) en az 2 kişi için rezerve edilmelidir.</li>
+<li>Lütfen çalışma alanlarında yiyecek tüketiminden kaçınınız, sadece kapalı içecekler serbesttir.</li>
+<li>Kütüphane çalışma saatleri: <strong>06:00 - 23:59</strong>.</li> </ul>
+</div>
+<div id="confirmation-panel" class="card form-card confirmation-panel" style="display: none;">
+<h2>Randevunuz Başarıyla Oluşturuldu!</h2>
+<div style="font-size: 16px; line-height: 2.2; max-width: 450px; margin: 0 auto; text-align: left;">
+<p><strong>Ad Soyad:</strong> <span id="confirm-name"></span></p>
+<p><strong>Seçilen Masa:</strong> <span id="confirm-table"></span></p>
+<p><strong>Başlangıç Saati:</strong> <span id="confirm-start"></span></p>
+<p><strong>Bitiş Saati:</strong> <span id="confirm-end"></span></p>
+<div style="background-color: #d1fae5; padding: 15px; border-radius: 8px; border: 2px solid #10b981; margin-top: 20px; text-align: center;">
+<strong>GİRİŞ KODU:</strong> <span id="confirm-code" style="font-size: 24px; font-weight: 800; color: #065f46;"></span>
+</div>
+<p style="font-size: 14px; color: #555; margin-top: 15px;">Lütfen giriş kodunuzu kütüphane görevlisine gösteriniz.</p>
+</div>
+</div>
+
+</div>
+
+<div id="krokiImage" class="sidebar-panel kroki-panel">
+<button class="close-btn" onclick="toggleDisplay('krokiImage')">X</button>
+<h3>KÜTÜPHANE MASA HARİTASI (KROKİ)</h3>
+<div id="floor-map-sidebar">
+<p class="map-section-title">GİRİŞ KAPISI VE PC ALANI</p>
+<div class="map-row divider-bottom center-row">
+<div class="desk-item pc-desk bos" id="PC_01">PC 01</div>
+<div class="desk-item pc-desk bos" id="PC_02">PC 02</div>
+<div class="desk-item pc-desk bos" id="PC_03">PC 03</div>
+<div class="desk-item pc-desk bos" id="PC_04">PC 04</div>
+</div>
+
+<p class="map-section-title">GRUP ÇALIŞMA ALANI</p>
+<div class="map-row divider-bottom center-row">
+<div class="desk-item group-desk bos" id="Grup_A">GRUP A (4 Kişilik)</div>
+<div class="desk-item group-desk bos" id="Grup_B">GRUP B (4 Kişilik)</div>
+</div>
+<p class="map-section-title">TEKLİ SESSİZ ÇALIŞMA ALANI</p>
+<div class="map-row center-row">
+<div class="desk-item bos" id="Tekli_01">Tekli 01</div>
+<div class="desk-item bos" id="Tekli_02">Tekli 02</div>
+<div class="desk-item bos" id="Tekli_03">Tekli 03</div>
+</div>
+<div class="map-row center-row">
+<div class="desk-item bos" id="Tekli_04">Tekli 04</div>
+<div class="desk-item bos" id="Tekli_05">Tekli 05</div>
+<div class="desk-item bos" id="Tekli_06">Tekli 06</div>
+</div>
+<div class="info-text">
+<span style="color:#065f46;">■</span> Boş Masa (Randevu Alınabilir) | 
+<span style="color:#991b1b;">■</span> Dolu Masa
+</div>
+</div>
+</div>
+
+<div id="menuImage" class="sidebar-panel menu-panel">
+<button class="close-btn" onclick="toggleDisplay('menuImage')">X</button>
+<h3>KAFETERYA MENÜSÜ</h3>
+<div class="menu-section">
+<strong>SICAK İÇECEKLER</strong>
+<ul class="menu-list">
+<li><span>Filtre Kahve</span><span>25₺</span></li>
+<li><span>Çay</span><span>10₺</span></li>
+<li><span>Sıcak Çikolata</span><span>30₺</span></li>
+</ul>
+</div>
+
+<div class="menu-section">
+<strong>ATIŞTIRMALIKLAR</strong>
+<ul class="menu-list">
+<li><span>Sandviç</span><span>45₺</span></li>
+<li><span>Cookie Çeşitleri</span><span>22₺</span></li>
+</ul>
+</div>
+<p style="text-align: center; font-size: 12px; color: #888; margin-top: 20px;">Afiyet Olsun!</p>
+</div>
+
+<div id="pastAppointmentsPanel" class="sidebar-panel menu-panel" style="display: none;">
+<button class="close-btn" onclick="toggleDisplay('pastAppointmentsPanel')">X</button>
+<h3>GEÇMİŞ RANDEVULARINIZ</h3>
+<ul id="appointmentList" class="menu-list" style="flex-direction: column;">
+<li style="text-align: center; color: #888; border: none; padding-top: 20px;">Henüz bir randevunuz bulunmamaktadır.</li>
+</ul>
+<p style="text-align: center; font-size: 12px; color: #888; margin-top: 20px;">İptal işlemi kalıcıdır.</p>
+</div>
+<script>
+// Dinamik olarak oluşturulacak masa listesi objesi (Metindeki 'availableDesks' objesi)
+const availableDesks = {
+'Tek Kişilik Sessiz Alan': [
+{ id: 'Tekli_01', name: 'Tekli Masa (01)' },
+{ id: 'Tekli_02', name: 'Tekli Masa (02)' },
+{ id: 'Tekli_03', name: 'Tekli Masa (03)' },
+{ id: 'Tekli_04', name: 'Tekli Masa (04)' },
+{ id: 'Tekli_05', name: 'Tekli Masa (05)' },
+{ id: 'Tekli_06', name: 'Tekli Masa (06)' }
+],
+'4 Kişilik Grup Çalışma Alanı': [
+{ id: 'Grup_A', name: 'Grup Masası (A)' },
+{ id: 'Grup_B', name: 'Grup Masası (B)' }
+],
+'Bilgisayarlı Çalışma Ünitesi': [
+{ id: 'PC_01', name: 'PC Ünitesi (01)' },
+{ id: 'PC_02', name: 'PC Ünitesi (02)' },
+{ id: 'PC_03', name: 'PC Ünitesi (03)' },
+{ id: 'PC_04', name: 'PC Ünitesi (04)' }
+]
+};
+function toggleDisplay(elementId) {
+var element = document.getElementById(elementId);
+// Tüm yan panelleri gizle
+document.querySelectorAll('.sidebar-panel').forEach(panel => {
+if (panel.id !== elementId) {
+panel.style.display = "none";
+}
+});
+if (element.style.display === "block") {
+element.style.display = "none";
+} else {
+element.style.display = "block";
+}
+}
+// GİRİŞ KODU ÜRETİM FONKSİYONU (09.07.2025) 
+function getRandomCode(userName, userSurname, tableNumber) {
+const initial = userName.substring(0, 2).toUpperCase() + userSurname.substring(0, 2).toUpperCase();
+const tablePart = tableNumber.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 3);
+const randomNum = Math.floor(100 + Math.random() * 900); 
+return initial + tablePart + randomNum;
+}
+// Geçmiş Randevular ve İptal Fonksiyonları (25.07.2025 & 28.07.2025) 
+function getReservedDesks() {
+const reservedData = localStorage.getItem('reserved_desks');
+try {
+return reservedData ? JSON.parse(reservedData) : [];
+} catch (e) {
+console.error("Local Storage verisi okunurken hata oluştu:", e);
+return [];
+}
+}
+function cancelReservation(startTime, tableNumber) {
+let reservedDesks = getReservedDesks();
+const updatedList = reservedDesks.filter(reservation => 
+!(reservation.start_time === startTime && reservation.table === tableNumber)
+);
+localStorage.setItem('reserved_desks', JSON.stringify(updatedList));
+displayPastAppointments(); 
+updateTableAvailability(); // İptal sonrası doluluk kontrolünü güncelle
+alert(`Masa ${tableNumber} için randevunuz başarıyla iptal edildi!`);
+}
+function displayPastAppointments() {
+const appointmentList = document.getElementById('appointmentList');
+const reservedDesks = getReservedDesks(); 
+appointmentList.innerHTML = ''; 
+if (reservedDesks.length === 0) {
+appointmentList.innerHTML = '<li style="text-align: center; color: #888; border: none; padding-top: 20px;">Henüz bir randevunuz bulunmamaktadır.</li>';
+return;
+}
+reservedDesks.forEach((reservation) => {
+const listItem = document.createElement('li');
+const startDate = new Date(reservation.start_time);
+const startTimeDisplay = startDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const durationMinutes = reservation.duration;
+const endDate = new Date(startDate.getTime() + durationMinutes * 60000);
+const endTimeDisplay = endDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const dateDisplay = startDate.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' });
+
+listItem.innerHTML = `
+<span>${reservation.table} (${dateDisplay})</span>
+<div style="display: flex; align-items: center; gap: 10px;">
+<strong style="color: #065f46;">${startTimeDisplay} - ${endTimeDisplay}</strong>
+<button class="cancel-btn" data-start-time="${reservation.start_time}" data-table="${reservation.table}">İptal</button>
+</div>
+`;
+const cancelButton = listItem.querySelector('.cancel-btn');
+cancelButton.style.backgroundColor = '#e74c3c';
+cancelButton.style.color = 'white';
+cancelButton.style.border = 'none';
+cancelButton.style.padding = '5px 10px';
+cancelButton.style.borderRadius = '5px';
+cancelButton.style.cursor = 'pointer';
+cancelButton.addEventListener('click', function() {
+const confirmCancel = confirm(`Masa ${reservation.table} için randevunuzu iptal etmek istediğinizden emin misiniz?`);
+if (confirmCancel) {
+cancelReservation(this.dataset.startTime, this.dataset.table);
+}
+});
+appointmentList.appendChild(listItem);
+});
+}
+
+// Mevcut JS Fonksiyonları
+function updateDeskStatuses(doluMasalar = []) {
+document.querySelectorAll('.desk-item').forEach(desk => {
+desk.classList.remove('dolu');
+desk.classList.add('bos');
+});
+doluMasalar.forEach(tableId => {
+const deskElement = document.getElementById(tableId);
+if (deskElement) {
+deskElement.classList.remove('bos');
+deskElement.classList.add('dolu');
+}
+});
+}
+
+function highlightSelectedDesk() {
+const tableSelect = document.getElementById('table');
+const selectedTableId = tableSelect.value;
+document.querySelectorAll('.desk-item').forEach(desk => {
+desk.style.outline = 'none';
+desk.style.boxShadow = '';
+});
+const selectedDesk = document.getElementById(selectedTableId);
+if (selectedDesk) {
+selectedDesk.style.outline = '3px solid #ffcc00'; 
+selectedDesk.style.boxShadow = '0 0 15px #f59e0b';
+const krokiPanel = document.getElementById('krokiImage');
+if(krokiPanel.style.display === "block") {
+selectedDesk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+}
+}
+// GÜNCELLENEN FONKSİYON: Boolean Müsaitlik Takibi ile
+/**
+* Belirtilen tarih, saat ve süreye göre masaların müsaitliğini kontrol eder.
+* @param {string} date - Rezervasyon tarihi (YYYY-MM-DD).
+* @param {string} time - Başlangıç saati (HH:MM).
+* @param {number} duration - Süre (dakika).
+* @returns {Array<string>} - Dolu olan masa numaralarının (ID'lerinin) listesi.
+*/
+function checkDeskAvailability(date, time, duration) {
+const reservedData = localStorage.getItem('reserved_desks');
+let reservations = [];
+try {
+reservations = reservedData ? JSON.parse(reservedData) : [];
+} catch (e) {
+return []; 
+}
+
+// Tüm masa ID'lerini çek
+const allTableIds = [];
+for (const group in availableDesks) {
+availableDesks[group].forEach(desk => allTableIds.push(desk.id));
+}
+// Masaların müsaitlik durumunu tutan obje (Metinde istenen 'true' başlangıcı)
+let deskAvailability = {};
+allTableIds.forEach(id => {
+// Metinde belirtilen: Müsaitlik başlangıçta 'true' olarak ayarlanır.
+deskAvailability[id] = true; 
+});
+
+
+const requestedStart = new Date(`${date}T${time}:00`);
+const requestedEnd = new Date(requestedStart.getTime() + duration * 60000);
+// Her bir kayıtlı rezervasyonu kontrol et
+reservations.forEach(res => {
+const resStart = new Date(res.start_time);
+const resEnd = new Date(resStart.getTime() + res.duration * 60000);
+
+// Çakışma kontrolü (Interval A'nın B ile çakışması)
+// A'nın bitişi (resEnd) > B'nin başlangıcı (requestedStart) OLMALI VE
+// A'nın başlangıcı (resStart) < B'nin bitişi (requestedEnd) OLMALIDIR.
+if (resEnd > requestedStart && resStart < requestedEnd) {
+// Metinde belirtilen: Bu çakışma durumunda durum 'false' olarak güncellenir.
+deskAvailability[res.table] = false; 
+}
+});
+
+// Dolu (false olan) masaların ID'lerini toplayıp döndür
+const doluMasalar = [];
+for (const [tableId, isAvailable] of Object.entries(deskAvailability)) {
+if (isAvailable === false) {
+doluMasalar.push(tableId);
+}
+}
+return doluMasalar;
+}
+// YENİ EKLENEN ANA İŞLEV: Masa seçeneklerini dinamik olarak oluşturur ve günceller
+function updateTableAvailability() {
+const dateInput = document.getElementById('date');
+const timeInput = document.getElementById('time');
+const durationInput = document.getElementById('duration');
+const tableSelect = document.getElementById('table');
+const date = dateInput.value;
+const time = timeInput.value;
+const duration = parseInt(durationInput.value, 10);
+// İlk seçenek (Lütfen Masa Seçiniz) hariç tümünü temizle
+tableSelect.innerHTML = '<option value="" disabled selected>Lütfen Masa Seçiniz</option>';
+let doluMasalar = [];
+let isValidInput = false;
+
+// Tarih, saat ve süre boş/geçersiz değilse doluluk kontrolünü yap
+if (date && time && duration && !isNaN(duration) && duration >= 30 && duration <= 240) {
+doluMasalar = checkDeskAvailability(date, time, duration);
+isValidInput = true;
+}
+
+// 1. Masa Seçim (select) alanını dinamik olarak doldur (Metindeki 'for' döngüsü ve 'if else' mantığı)
+for (const groupName in availableDesks) {
+const optgroup = document.createElement('optgroup');
+optgroup.label = groupName;
+// Metinde bahsedilen 'for' döngüsü
+for (let i = 0; i < availableDesks[groupName].length; i++) {
+const desk = availableDesks[groupName][i];
+const isDolu = doluMasalar.includes(desk.id);
+const option = document.createElement('option');
+option.value = desk.id;
+option.textContent = desk.name;
+// Metindeki 'if else' mantığı:
+if (isValidInput && isDolu) {
+// Dolu masaya 'disabled' özelliği eklendi (Metinde belirtilen kısım)
+option.disabled = true; 
+option.textContent += ' (DOLU)';
+} else {
+// Boş masalar (seçilebilir)
+option.disabled = false;
+}
+optgroup.appendChild(option);
+}
+tableSelect.appendChild(optgroup);
+}
+// 2. Masa krokisini güncelle
+updateDeskStatuses(doluMasalar); 
+// 3. Eğer seçili masa dolu hale geldiyse, seçimi sıfırla
+// (Eski seçili değeri korumak için, yeni option'lar oluşturulurken de kontrol etmek gerekir.)
+if (tableSelect.value && doluMasalar.includes(tableSelect.value)) {
+tableSelect.value = '';
+}
+// Seçim güncellenince Kroki'yi yeniden highlight et
+highlightSelectedDesk(); 
+}
+
+
+// DOMContentLoaded Bloğu (En altta)
+document.addEventListener('DOMContentLoaded', () => {
+const dateInput = document.getElementById('date');
+const timeInput = document.getElementById('time');
+const durationInput = document.getElementById('duration');
+const tableSelect = document.getElementById('table');
+const alertBox = document.querySelector('.alert-box');
+// Minimum tarih bugün olarak ayarlanır
+const today = new Date();
+const yyyy = today.getFullYear();
+const mm = String(today.getMonth() + 1).padStart(2, '0');
+const dd = String(today.getDate()).padStart(2, '0');
+const minDate = `${yyyy}-${mm}-${dd}`;
+dateInput.setAttribute('min', minDate);
+const urlParams = new URLSearchParams(window.location.search);
+const error = urlParams.get('error');
+
+if (error === 'collision') {
+const tableNum = urlParams.get('table') || 'Seçilen Masa';
+if (alertBox) {
+alertBox.innerHTML = `
+<strong>HATA!</strong> Seçtiğiniz masa (${tableNum}) için rezervasyon başarısız oldu. 
+Bu zaman dilimi başka bir rezervasyonla çakışmaktadır. Lütfen farklı bir saat seçiniz.
+`;
+alertBox.style.borderColor = '#c0392b'; 
+alertBox.style.backgroundColor = '#fbe9e7';
+alertBox.style.color = '#c0392b';
+}
+history.replaceState(null, '', window.location.pathname);
+} else {
+// GÜNCELLENMİŞ BİLGİ KUTUSU METNİ
+alertBox.innerHTML = '<strong>Önemli Saat Bilgisi:</strong> Rezervasyonlar, kütüphane çalışma saatleri olan 06:00 - 23:59 arasında yapılabilir.';
+alertBox.style.borderColor = '#ffcc00'; 
+alertBox.style.backgroundColor = '#fffacd';
+alertBox.style.color = '#856404';
+}
+
+const status = localStorage.getItem('reservation_status');
+const confirmationPanel = document.getElementById('confirmation-panel');
+const reservationFormContainer = document.getElementById('reservation-form-container');
+if (status === 'success') {
+if (reservationFormContainer) {
+reservationFormContainer.style.display = 'none';
+}
+if (confirmationPanel) {
+confirmationPanel.style.display = 'block';
+document.getElementById('confirm-name').textContent = localStorage.getItem('confirm_name') || 'N/A';
+document.getElementById('confirm-table').textContent = localStorage.getItem('confirm_table') || 'N/A';
+document.getElementById('confirm-start').textContent = localStorage.getItem('confirm_start') || 'N/A';
+document.getElementById('confirm-end').textContent = localStorage.getItem('confirm_end') || 'N/A';
+document.getElementById('confirm-code').textContent = localStorage.getItem('confirm_code') || 'N/A';
+
+// Local Storage'a Geçmiş Randevuyu ekle (kaydet.php'den gelen verilerle)
+const reservedDesks = getReservedDesks();
+reservedDesks.push({
+name: localStorage.getItem('confirm_name').split(' ')[0], 
+surname: localStorage.getItem('confirm_name').split(' ')[1], 
+table: localStorage.getItem('confirm_table'),
+start_time: localStorage.getItem('raw_start_time'), 
+duration: parseInt(localStorage.getItem('raw_duration_minutes'), 10), 
+entry_code: localStorage.getItem('confirm_code'),
+status: 'Bekliyor', 
+date: localStorage.getItem('raw_reservation_date')
+});
+localStorage.setItem('reserved_desks', JSON.stringify(reservedDesks));
+// Başarılı rezervasyonun ardından Krokiyi hemen güncelle!
+updateTableAvailability(); 
+}
+
+// Temizleme işlemi
+localStorage.removeItem('reservation_status');
+localStorage.removeItem('confirm_name');
+localStorage.removeItem('confirm_table');
+localStorage.removeItem('confirm_start');
+localStorage.removeItem('confirm_end');
+localStorage.removeItem('confirm_code');
+localStorage.removeItem('raw_start_time');
+localStorage.removeItem('raw_duration_minutes');
+localStorage.removeItem('raw_reservation_date');
+}
+
+// --- YENİ EKLENEN: Form elemanlarına olay dinleyicilerini ekle ---
+// Bu, kullanıcının girdiği her değere dinamik olarak tepki vermeyi sağlar.
+dateInput.addEventListener('change', updateTableAvailability);
+timeInput.addEventListener('change', updateTableAvailability);
+durationInput.addEventListener('input', updateTableAvailability);
+// Sayfa yüklendiğinde mevcut saat ve gün için doluluk kontrolünü yap
+updateTableAvailability(); 
+// ------------------------------------------------------------------
+
+// KROKİ ETKİLEŞİMİ
+if (tableSelect) {
+tableSelect.addEventListener('change', highlightSelectedDesk);
+}
+document.querySelectorAll('.desk-item').forEach(desk => {
+desk.addEventListener('click', function() {
+if (this.classList.contains('bos')) {
+tableSelect.value = this.id;
+highlightSelectedDesk(); 
+if(document.getElementById('krokiImage').style.display === "block") {
+toggleDisplay('krokiImage');
+}
+} else {
+alert(`Üzgünüz, ${this.textContent} masası seçtiğiniz saat aralığında rezerve edilmiş durumda.`);
+}
+});
+});
+
+// Geçmiş Randevular panelini açma/kapama
+const pastAppointmentsButton = document.getElementById('pastAppointmentsButton');
+if (pastAppointmentsButton) {
+pastAppointmentsButton.addEventListener('click', function() {
+toggleDisplay('pastAppointmentsPanel'); 
+if (document.getElementById('pastAppointmentsPanel').style.display === "block") {
+displayPastAppointments();
+}
+});
+}
+// FORM GÖNDERİMİ ÖNCESİ GİRİŞ KODU OLUŞTURMA
+document.getElementById('reservation-form').addEventListener('submit', function(event) {
+const name = document.getElementById('name').value;
+const surname = document.getElementById('surname').value;
+const table = document.getElementById('table').value;
+const entryCode = getRandomCode(name, surname, table);
+document.getElementById('hidden_entry_code').value = entryCode;
+});
+});
+</script>
+</body>
+</html>
